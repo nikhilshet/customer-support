@@ -17,6 +17,7 @@ async function bootstrap() {
   );
   const port = parseInt(process.env.PORT ?? '3000', 10);
   const host = process.env.HOST ?? '0.0.0.0';
+  console.log('######## NEW DEPLOYMENT VERSION 2 ########');
 
   await app.listen(port, host);
 

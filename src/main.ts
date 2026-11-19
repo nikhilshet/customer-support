@@ -1,3 +1,4 @@
+import { hostname } from 'node:os';
 import { ValidationPipe } from '@nestjs/common';
 import { config } from 'dotenv';
 import { NestFactory } from '@nestjs/core';
@@ -14,6 +15,27 @@ async function bootstrap() {
       forbidNonWhitelisted: true,
     }),
   );
-  await app.listen(process.env.PORT ?? 3000);
+  const port = parseInt(process.env.PORT ?? '3000', 10);
+  const host = process.env.HOST ?? '0.0.0.0';
+
+  await app.listen(port, host);
+
+  const env = process.env.NODE_ENV ?? 'development';
+  const renderUrl = process.env.RENDER_EXTERNAL_URL;
+  const renderService = process.env.RENDER_SERVICE_NAME;
+
+  console.log(
+    `[Bootstrap] Customer Support API — env=${env}, bind=${host}:${port}`,
+  );
+
+  if (renderUrl) {
+    console.log(`[Bootstrap] Render URL: ${renderUrl}`);
+    if (renderService) {
+      console.log(`[Bootstrap] Render service: ${renderService}`);
+    }
+  } else {
+    console.log(`[Bootstrap] Local API: http://localhost:${port}`);
+    console.log(`[Bootstrap] Host machine: http://${hostname()}:${port}`);
+  }
 }
 bootstrap();

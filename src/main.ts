@@ -18,7 +18,9 @@ async function bootstrap() {
   const port = parseInt(process.env.PORT ?? '3000', 10);
   const host = process.env.HOST ?? '0.0.0.0';
   console.log('######## NEW DEPLOYMENT VERSION 2 ########');
-
+  console.log('PORT:', process.env.PORT);
+  console.log('HOST:', process.env.HOST);
+  console.log('RAILWAY ENV:', process.env.RAILWAY_ENVIRONMENT_NAME);
   await app.listen(port, host);
 
   const env = process.env.NODE_ENV ?? 'development';

@@ -6,6 +6,7 @@ import { OrderModule } from './orders/order.module';
 import { ProductModule } from './products/product.module';
 import { TicketModule } from './tickets/ticket.module';
 import { DatabaseModule } from './database/database.module';
+import { ChatModule } from './chat/chat.module';
 
 @Module({
   imports: [
@@ -14,6 +15,7 @@ import { DatabaseModule } from './database/database.module';
     OrderModule,
     ProductModule,
     TicketModule,
+    ChatModule,
   ],
   controllers: [AppController],
   providers: [AppService],

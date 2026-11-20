@@ -157,6 +157,43 @@
           }
         }
       ]
+    },
+    {
+      "name": "Chat",
+      "item": [
+        {
+          "name": "Get chats (placeholder)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/chat"
+          }
+        },
+        {
+          "name": "Create chat",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_id\": \"user-001\",\n  \"agent_id\": \"agent-001\",\n  \"chat_status\": \"open\"\n}"
+            },
+            "url": "{{baseUrl}}/chat"
+          }
+        },
+        {
+          "name": "Send message",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Hi, I need help with my order.\",\n  \"chat_id\": 1,\n  \"role\": \"user\"\n}"
+            },
+            "url": "{{baseUrl}}/chat/message"
+          }
+        }
+      ]
     }
   ]
 }

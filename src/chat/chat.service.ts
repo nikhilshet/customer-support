@@ -33,34 +33,28 @@ export class ChatService {
     async createConversation(conversationDto: ConversationDto) {
         console.log(conversationDto);
         try{
-        const conversation = this.conversationRepository.create({
-            created_at: new Date(),
-            message: conversationDto.message,
-            role: conversationDto.role,
-            chat_master: { chat_id: conversationDto.chat_id },
-        });
+        // const conversation = this.conversationRepository.create({
+        //     created_at: new Date(),
+        //     message: conversationDto.message,
+        //     role: conversationDto.role,
+        //     chat_master: { chat_id: conversationDto.chat_id },
+        // });
 
-        const conversationSaved = await this.conversationRepository.save(conversation);
-
-
-        const chatResponse:any = await new Promise((resolve,reject)=>{
-            setTimeout(()=>{
-                resolve({
-                    message: 'what is your order id?',
-                    role: 'assistant'
-                });
-            }, 1000);
-        })
-
-        await this.conversationRepository.save({
-            message: chatResponse.message,
-            role: chatResponse.role,
-            created_at: new Date(),
-            chat_master: { chat_id: conversationSaved.chat_id },
-        });
+        // const conversationSaved = await this.conversationRepository.save(conversation);
 
 
-        return chatResponse
+        const response = await fetch("http://127.0.0.1:8000/chat/" , {method:"POST" ,   headers: {
+    "Content-Type": "application/json",
+  },body:JSON.stringify({"query":conversationDto.message , "history":[]})})
+        // await this.conversationRepository.save({
+        //     message: response,
+        //     role: 'assistant',
+        //     created_at: new Date(),
+        //     chat_master: { chat_id: conversationSaved.chat_id },
+        // });
+
+        const data = await response.json();
+        return data
     }
     catch(error){
         console.log(error);

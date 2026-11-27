@@ -3,7 +3,8 @@ import { ValidationPipe } from '@nestjs/common';
 import { config } from 'dotenv';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
-
+import { ResponseInterceptor } from './common/interceptors/response.interceptor';
+import cookieParser from 'cookie-parser';
 config();
 
 async function bootstrap() {
@@ -15,12 +16,15 @@ async function bootstrap() {
       forbidNonWhitelisted: true,
     }),
   );
+  app.use(cookieParser())
+  app.useGlobalInterceptors(new ResponseInterceptor())
   const corsOrigins = process.env.CORS_ORIGINS?.split(',').map((o) => o.trim()) ?? [
     'http://localhost:5173',
     'http://127.0.0.1:5173',
   ];
   app.enableCors({
     origin: corsOrigins,
+    credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
   });
@@ -40,7 +44,6 @@ async function bootstrap() {
   console.log(
     `[Bootstrap] Customer Support API — env=${env}, bind=${host}:${port}`,
   );
-
   if (renderUrl) {
     console.log(`[Bootstrap] Render URL: ${renderUrl}`);
     if (renderService) {

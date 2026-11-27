@@ -19,6 +19,7 @@ export class CreateChatDto {
   @MaxLength(100)
   agent_id!: string;
 
+  @IsOptional()
   @IsString()
   @IsNotEmpty()
   @MaxLength(50)

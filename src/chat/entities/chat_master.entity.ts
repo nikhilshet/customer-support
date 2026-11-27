@@ -1,13 +1,11 @@
-import { Column, Entity, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
+import { Column, Entity, JoinColumn, ManyToOne, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
 import { Conversation } from './conversation.entity';
+import { User } from '../../users/entities/user.entity';
 
 @Entity()
 export class ChatMaster {
   @PrimaryGeneratedColumn()
   chat_id!: number;
-
-  @Column()
-  user_id!: string;
 
   @Column({ nullable: true })
   agent_id!: string;
@@ -23,4 +21,8 @@ export class ChatMaster {
 
   @OneToMany(() => Conversation, (conversation) => conversation.chat_master)
   conversations!: Conversation[];
+
+  @ManyToOne(() => User , (user) => user.chat)
+  @JoinColumn({ name: 'user_id' , referencedColumnName: 'id' })
+  user!: User
 }

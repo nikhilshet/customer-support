@@ -1,16 +1,25 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+    BadRequestException,
+    Injectable,
+    UnauthorizedException,
+} from '@nestjs/common';
 import { RegisterDto } from './dto/register.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { User } from '../users/entities/user.entity';
 import { Repository } from 'typeorm';
 import { HashingService } from '../common/hashing.service';
 import { LoginDto } from './dto/login.dto';
-import { error } from 'console';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
-import { v4 as uuidv4, v7 as uuidv7 } from 'uuid';
+import { v4 as uuidv4 } from 'uuid';
 import { RefreshToken } from './entities/refreshToken.entity';
-import { CreateRefreshTokenDto } from './dto/create-refresh-token.dto';
+import { REFRESH_TOKEN_STATUS } from './refresh-token-status';
+
+export type AuthTokensResponse = {
+    data: string;
+    accessToken: string;
+    refreshToken: string;
+};
 
 @Injectable()
 export class AuthService {
@@ -19,87 +28,175 @@ export class AuthService {
         private userRepository: Repository<User>,
         @InjectRepository(RefreshToken)
         private refreshTokenRepository: Repository<RefreshToken>,
-        private readonly hashingService : HashingService,
+        private readonly hashingService: HashingService,
         private readonly jwtService: JwtService,
-        private configService: ConfigService
-    ){}
+        private configService: ConfigService,
+    ) {}
 
-    async generateAccessToken(payload){
-        return await this.jwtService.signAsync(payload , {secret:this.configService.get('JWT_SECRET'), expiresIn:Number(this.configService.get('JWT_EXPIRES_IN'))})
+    async generateAccessToken(payload: { sub: number }) {
+        return await this.jwtService.signAsync(payload, {
+            secret: this.configService.get('JWT_SECRET'),
+            expiresIn: Number(this.configService.get('JWT_EXPIRES_IN')),
+        });
     }
 
-    async generateRefreshToken(payload){
-        return await this.jwtService.signAsync(payload , {secret:this.configService.get('JWT_REFRESH_SECRET'), expiresIn:Number(this.configService.get('JWT_REFRESH_EXPIRES_IN'))})
+    async generateRefreshToken(payload: { sub: number; jti: string }) {
+        return await this.jwtService.signAsync(payload, {
+            secret: this.configService.get('JWT_REFRESH_SECRET'),
+            expiresIn: Number(this.configService.get('JWT_REFRESH_EXPIRES_IN')),
+        });
     }
 
+    private async persistRefreshToken(
+        userId: number,
+        refreshToken: string,
+        jti: string,
+    ) {
+        await this.refreshTokenRepository.save(
+            this.refreshTokenRepository.create({
+                jti,
+                hashedRefreshToken:
+                    await this.hashingService.hashRefreshToken(refreshToken),
+                status: REFRESH_TOKEN_STATUS.ACTIVE,
+                user: { id: userId },
+            }),
+        );
+    }
 
-    async register(registerDto: RegisterDto){
+    private async issueTokenPair(userId: number): Promise<AuthTokensResponse> {
+        const jti = uuidv4();
+        const accessToken = await this.generateAccessToken({ sub: userId });
+        const refreshToken = await this.generateRefreshToken({ sub: userId, jti });
+        await this.persistRefreshToken(userId, refreshToken, jti);
+        return {
+            data: 'login successfull',
+            accessToken,
+            refreshToken,
+        };
+    }
+
+    async register(registerDto: RegisterDto) {
         try {
-            const { username, password, email , role } = registerDto;
-            const hashedPassword =await this.hashingService.hashPassword(password)
-            let body:RegisterDto = {username , email , password:hashedPassword , role}
+            const { username, password, email, role } = registerDto;
+            const hashedPassword = await this.hashingService.hashPassword(password);
+            const body: RegisterDto = {
+                username,
+                email,
+                password: hashedPassword,
+                role,
+            };
             try {
-                const response = this.userRepository.save(body)
-                return response
-            } catch (error) {
-                throw new BadRequestException("Error saving in DB")
+                return await this.userRepository.save(body);
+            } catch {
+                throw new BadRequestException('Error saving in DB');
             }
-
         } catch (error) {
-            console.log(error)
-            throw new BadRequestException(error)
+            throw new BadRequestException(error);
         }
-
     }
 
-    async login(loginDto: LoginDto){
-        
-        let emailUSername;
-        if(loginDto.username){
-            emailUSername = loginDto.username
-        }else if(loginDto.email){
-            emailUSername = loginDto.email
-        }else{
-            console.log("Atleast username or email is required")
-            throw new Error("Atleast username or email is required")
+    async login(loginDto: LoginDto): Promise<AuthTokensResponse> {
+        let emailUSername: string;
+        if (loginDto.username) {
+            emailUSername = loginDto.username;
+        } else if (loginDto.email) {
+            emailUSername = loginDto.email;
+        } else {
+            throw new BadRequestException(
+                'At least username or email is required',
+            );
         }
         const password = loginDto.password;
 
+        const user = await this.userRepository.findOne({
+            where: [{ email: emailUSername }, { username: emailUSername }],
+        });
 
-        const user =await this.userRepository.findOne({where: [{email:emailUSername} , {username:emailUSername}]})
-
-        console.log(user)
-        if(!user){
-            throw new BadRequestException("No such user exists")
+        if (!user) {
+            throw new BadRequestException('No such user exists');
         }
 
-        const isValid = await this.hashingService.comparePassword(password , user.password)
+        const isValid = await this.hashingService.comparePassword(
+            password,
+            user.password,
+        );
 
-        if(isValid){
-            console.log("correct password")
-            const jwtPayload = {sub:user.id}
-            const jti = uuidv4()
-            const refreshTokenPayload = {sub:user.id , jti}
-            console.log(this.configService.get('JWT_EXPIRES_IN') ,this.configService.get('JWT_REFRESH_EXPIRES_IN') )
-            const accessToken = await this.generateAccessToken(jwtPayload)
-            const refreshToken = await this.generateRefreshToken(refreshTokenPayload)
+        if (!isValid) {
+            throw new BadRequestException('Invalid Password');
+        }
+
+        return this.issueTokenPair(user.id);
+    }
+
+    async refresh(refreshToken: string | undefined): Promise<AuthTokensResponse> {
+        if (!refreshToken) {
+            throw new UnauthorizedException('Refresh token missing');
+        }
+
+        let payload: { sub: number; jti: string };
+        try {
+            payload = await this.jwtService.verifyAsync(refreshToken, {
+                secret: this.configService.get('JWT_REFRESH_SECRET'),
+            });
+        } catch {
+            throw new UnauthorizedException('Invalid or expired refresh token');
+        }
+
+        const stored = await this.refreshTokenRepository.findOne({
+            where: {
+                jti: payload.jti,
+                status: REFRESH_TOKEN_STATUS.ACTIVE,
+            },
+            relations: { user: true },
+        });
+
+        if (!stored) {
+            throw new UnauthorizedException('Refresh token revoked or unknown');
+        }
+
+        const hashMatches = await this.hashingService.compareRefreshTokene(
+            refreshToken,
+            stored.hashedRefreshToken,
+        );
+
+        if (!hashMatches) {
+            await this.refreshTokenRepository.update(
+                { id: stored.id },
+                { status: REFRESH_TOKEN_STATUS.REVOKED },
+            );
+            throw new UnauthorizedException('Refresh token mismatch');
+        }
+
+        const userId = stored.user?.id ?? payload.sub;
+        const user = await this.userRepository.findOne({ where: { id: userId } });
+        if (!user) {
+            throw new UnauthorizedException('User not found');
+        }
+
+        await this.refreshTokenRepository.update(
+            { id: stored.id },
+            { status: REFRESH_TOKEN_STATUS.REVOKED },
+        );
+
+        const tokens = await this.issueTokenPair(user.id);
+        tokens.data = 'token refreshed';
+        return tokens;
+    }
+
+    async logout(refreshToken: string | undefined): Promise<{ data: string }> {
+        if (refreshToken) {
             try {
-                const refreshTokenPayload:CreateRefreshTokenDto = {
-                    userId:user.id,
-                    jti,
-                    hashedRefreshToken:await this.hashingService.hashRefreshToken(refreshToken)
-                }
-                const response = await this.refreshTokenRepository.save(refreshTokenPayload)
-            } catch (error) {
-                throw new Error("Error while storing refresh token in DB")
+                const payload = await this.jwtService.verifyAsync(refreshToken, {
+                    secret: this.configService.get('JWT_REFRESH_SECRET'),
+                });
+                await this.refreshTokenRepository.update(
+                    { jti: payload.jti, status: REFRESH_TOKEN_STATUS.ACTIVE },
+                    { status: REFRESH_TOKEN_STATUS.REVOKED },
+                );
+            } catch {
+                // Cookie may be expired; still clear client cookies
             }
-            return {
-                data:"login successfull",
-                accessToken,
-                refreshToken
-            }
-        }else{
-            throw new BadRequestException("Invalid Password")
         }
+        return { data: 'logged out' };
     }
 }

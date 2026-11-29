@@ -26,7 +26,6 @@ export class CreateRefreshTokenDto {
   @MaxLength(255)
   hashedRefreshToken!: string;
 
-  @IsOptional()
   @IsIn(Object.values(REFRESH_TOKEN_STATUS))
   status?: (typeof REFRESH_TOKEN_STATUS)[keyof typeof REFRESH_TOKEN_STATUS];
 }

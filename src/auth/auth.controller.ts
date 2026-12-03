@@ -1,9 +1,10 @@
-import { Body, Controller, Post, Req, Res } from '@nestjs/common';
+import { Body, Controller, Post, Req, Res, UseGuards } from '@nestjs/common';
 import { RegisterDto } from './dto/register.dto';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { CookieOptions, Request, Response } from 'express';
 import { AuthTokensResponse } from './auth.service';
+import { JwtAuthGuard } from './guards/jwt.guard';
 
 @Controller('auth')
 export class AuthController {
@@ -28,11 +29,11 @@ export class AuthController {
     private setAuthCookies(res: Response, tokens: AuthTokensResponse) {
         res.cookie('access_token', tokens.accessToken, {
             ...this.baseCookieOptions(),
-            maxAge: this.accessCookieMaxAge(),
+            // maxAge: this.accessCookieMaxAge(),
         });
         res.cookie('refresh_token', tokens.refreshToken, {
             ...this.baseCookieOptions(),
-            maxAge: this.refreshCookieMaxAge(),
+            // maxAge: this.refreshCookieMaxAge(),
         });
     }
 
@@ -75,5 +76,14 @@ export class AuthController {
         const response = await this.authService.logout(req.cookies?.refresh_token);
         this.clearAuthCookies(res);
         return response;
+    }
+
+    @UseGuards(JwtAuthGuard)
+    @Post('session')
+    async session(
+        @Req() req: Request){
+        const response = await this.authService.session(req.cookies?.access_token)
+        console.log(response)
+        return response
     }
 }

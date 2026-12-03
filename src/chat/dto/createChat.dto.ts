@@ -1,29 +1,31 @@
 import { Type } from 'class-transformer';
 import {
   IsDateString,
+  IsInt,
   IsNotEmpty,
   IsOptional,
   IsString,
   MaxLength,
+  Min,
 } from 'class-validator';
 
 export class CreateChatDto {
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(100)
-  user_id!: string;
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  user_id!: number;
 
   @IsOptional()
   @IsString()
   @IsNotEmpty()
   @MaxLength(100)
-  agent_id!: string;
+  agent_id?: string;
 
   @IsOptional()
   @IsString()
   @IsNotEmpty()
   @MaxLength(50)
-  chat_status!: string;
+  chat_status?: string;
 
   @IsOptional()
   @IsDateString()

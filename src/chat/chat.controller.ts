@@ -12,12 +12,12 @@ export class ChatController {
 
     @Post('')
     createChat(@Body() createChatDto: CreateChatDto) {
+        console.log("create chat")
         return this.chatService.createChat(createChatDto);
     }
 
     @Post('/message')
     createConversation(@Body() conversationDto: ConversationDto) {
-        console.log("HIIIII");
         return this.chatService.createConversation(conversationDto);
     }
 

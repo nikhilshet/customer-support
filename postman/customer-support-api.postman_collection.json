@@ -259,7 +259,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"user_id\": \"1\",\n  \"agent_id\": \"agent-001\"\n}"
+              "raw": "{\n  \"user_id\": 1,\n  \"agent_id\": \"agent-001\"\n}"
             },
             "url": "{{baseUrl}}/chat",
             "description": "`user_id` is required. `agent_id`, `chat_status`, `created_at`, and `updated_at` are optional. Server sets `chat_status` to `active` on create."

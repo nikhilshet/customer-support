@@ -15,11 +15,29 @@ import { v4 as uuidv4 } from 'uuid';
 import { RefreshToken } from './entities/refreshToken.entity';
 import { REFRESH_TOKEN_STATUS } from './refresh-token-status';
 
+export type PublicUser = {
+    id: number;
+    username: string;
+    email: string;
+    role: string;
+};
+
 export type AuthTokensResponse = {
-    data: string;
     accessToken: string;
     refreshToken: string;
 };
+
+export type LoginResponse = {
+    accessToken:string;
+    refreshToken:string;
+    data:PublicUser
+}
+
+export type SessionResponse = {
+    data:PublicUser;
+    message:string;
+    status:boolean
+}
 
 @Injectable()
 export class AuthService {
@@ -63,13 +81,21 @@ export class AuthService {
         );
     }
 
+    private toPublicUser(user: User): PublicUser {
+        return {
+            id: user.id,
+            username: user.username,
+            email: user.email,
+            role: user.role,
+        };
+    }
+
     private async issueTokenPair(userId: number): Promise<AuthTokensResponse> {
         const jti = uuidv4();
         const accessToken = await this.generateAccessToken({ sub: userId });
         const refreshToken = await this.generateRefreshToken({ sub: userId, jti });
         await this.persistRefreshToken(userId, refreshToken, jti);
         return {
-            data: 'login successfull',
             accessToken,
             refreshToken,
         };
@@ -95,7 +121,7 @@ export class AuthService {
         }
     }
 
-    async login(loginDto: LoginDto): Promise<AuthTokensResponse> {
+    async login(loginDto: LoginDto): Promise<LoginResponse> {
         let emailUSername: string;
         if (loginDto.username) {
             emailUSername = loginDto.username;
@@ -125,7 +151,11 @@ export class AuthService {
             throw new BadRequestException('Invalid Password');
         }
 
-        return this.issueTokenPair(user.id);
+        const tokens = await this.issueTokenPair(user.id);
+        return {
+            ...tokens,
+            data: this.toPublicUser(user),
+        };
     }
 
     async refresh(refreshToken: string | undefined): Promise<AuthTokensResponse> {
@@ -179,7 +209,6 @@ export class AuthService {
         );
 
         const tokens = await this.issueTokenPair(user.id);
-        tokens.data = 'token refreshed';
         return tokens;
     }
 
@@ -198,5 +227,17 @@ export class AuthService {
             }
         }
         return { data: 'logged out' };
+    }
+
+    async session(access_token:string|undefined):Promise<SessionResponse>{
+        if (!access_token) throw new UnauthorizedException('No access token');
+        const payload = await this.jwtService.verifyAsync(access_token, {
+          secret: this.configService.get('JWT_SECRET'),
+        });
+        const user = await this.userRepository.findOne({
+          where: { id: Number(payload.sub) },
+        });
+        if (!user) throw new UnauthorizedException('User not found');
+        return { message: 'Session valid', data: this.toPublicUser(user) , status:true };
     }
 }

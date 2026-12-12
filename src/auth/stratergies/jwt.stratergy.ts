@@ -1,7 +1,8 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { ConfigService } from '@nestjs/config';
+import { toIntId } from '../../common/utils/int-id';
 
 @Injectable()
 export class JwtStratergy extends PassportStrategy(Strategy) {
@@ -11,11 +12,11 @@ export class JwtStratergy extends PassportStrategy(Strategy) {
         super({
             jwtFromRequest: ExtractJwt.fromExtractors([
                 (req) => {
-                    console.log('Parsed cookies:', req.cookies)
-                    return req?.cookies?.access_token ?? ExtractJwt.fromAuthHeaderAsBearerToken()
-                } 
-
-
+                    return (
+                        req?.cookies?.access_token ??
+                        ExtractJwt.fromAuthHeaderAsBearerToken()(req)
+                    );
+                },
             ]),
             ignoreExpiration: false,
             secretOrKey: configService.get('JWT_SECRET')!,
@@ -25,12 +26,14 @@ export class JwtStratergy extends PassportStrategy(Strategy) {
         );
     }
 
-    async validate(payload: { sub?: string; email?: string }) {
+    async validate(payload: { sub?: string | number; email?: string }) {
         this.logger.debug(
             `JWT validate() — subject=${payload?.sub ?? 'n/a'}, email=${payload?.email ?? 'n/a'}`,
         );
-        return {
-            userId: payload.sub,
-        };
+        const userId = toIntId(payload.sub);
+        if (userId === undefined) {
+            throw new UnauthorizedException('Invalid token subject');
+        }
+        return { userId };
     }
 }

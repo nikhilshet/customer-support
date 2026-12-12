@@ -14,6 +14,7 @@ import { ConfigService } from '@nestjs/config';
 import { v4 as uuidv4 } from 'uuid';
 import { RefreshToken } from './entities/refreshToken.entity';
 import { REFRESH_TOKEN_STATUS } from './refresh-token-status';
+import { toIntId } from '../common/utils/int-id';
 
 export type PublicUser = {
     id: number;
@@ -197,7 +198,11 @@ export class AuthService {
             throw new UnauthorizedException('Refresh token mismatch');
         }
 
-        const userId = stored.user?.id ?? payload.sub;
+        const userId =
+            stored.user?.id ?? toIntId(payload.sub);
+        if (userId === undefined) {
+            throw new UnauthorizedException('Invalid refresh token subject');
+        }
         const user = await this.userRepository.findOne({ where: { id: userId } });
         if (!user) {
             throw new UnauthorizedException('User not found');
@@ -229,15 +234,27 @@ export class AuthService {
         return { data: 'logged out' };
     }
 
-    async session(access_token:string|undefined):Promise<SessionResponse>{
-        if (!access_token) throw new UnauthorizedException('No access token');
+    async session(access_token: string | undefined): Promise<SessionResponse> {
+        if (!access_token) {
+            throw new UnauthorizedException('No access token');
+        }
         const payload = await this.jwtService.verifyAsync(access_token, {
-          secret: this.configService.get('JWT_SECRET'),
+            secret: this.configService.get('JWT_SECRET'),
         });
+        const userId = toIntId(payload.sub);
+        if (userId === undefined) {
+            throw new UnauthorizedException('Invalid token subject');
+        }
         const user = await this.userRepository.findOne({
-          where: { id: Number(payload.sub) },
+            where: { id: userId },
         });
-        if (!user) throw new UnauthorizedException('User not found');
-        return { message: 'Session valid', data: this.toPublicUser(user) , status:true };
+        if (!user) {
+            throw new UnauthorizedException('User not found');
+        }
+        return {
+            message: 'Session valid',
+            data: this.toPublicUser(user),
+            status: true,
+        };
     }
 }

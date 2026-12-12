@@ -13,5 +13,6 @@ import { Conversation } from "./entities/conversation.entity";
     ],
     controllers: [ChatController],
     providers: [ChatService],
+    exports: [TypeOrmModule, ChatService],
 })
 export class ChatModule {}

@@ -4,40 +4,50 @@ import {
   Get,
   Param,
   ParseIntPipe,
-  Patch,
   Post,
+  Query,
+  Req,
   UseGuards,
 } from '@nestjs/common';
+import { Request } from 'express';
+import { JwtAuthGuard } from '../auth/guards/jwt.guard';
 import { CreateOrderDto } from './dto/create-order.dto';
 import { OrderService } from './order.service';
-import { JwtAuthGuard } from '../auth/guards/jwt.guard';
 
 @Controller('orders')
 export class OrderController {
   constructor(private readonly orderService: OrderService) {}
-  @UseGuards(JwtAuthGuard)
+
+  // @Get('user/:userId')
+  // getOrdersByUser(@Param('userId', ParseIntPipe) userId: number) {
+  //   return this.orderService.getOrdersByUser(userId);
+  // }
+
+  // @Get('number/:orderNumber')
+  // getOrderByOrderNumber(
+  //   @Param('orderNumber') orderNumber: string,
+  //   @Query('userId', ParseIntPipe) userId: number,
+  // ) {
+  //   return this.orderService.getOrderByOrderNumber(userId, orderNumber);
+  // }
+
   @Get()
-  getOrders() {
-    return this.orderService.getOrders();
+  getOrders(
+    @Req()req : Request,
+    @Query('userId', ParseIntPipe) userId: number,
+    @Query('orderNumber') orderNumber?: string,
+  ) {
+    console.log("request came here")
+    if (orderNumber) {
+      return this.orderService.getOrderByOrderNumber(userId, orderNumber , req);
+    }
+
+    return this.orderService.getOrdersByUser(userId);
   }
 
-  @Get(':id')
-  getOrder(@Param('id', ParseIntPipe) id: number) {
-    return this.orderService.getOrderById(id);
-  }
-
+  @UseGuards(JwtAuthGuard)
   @Post()
-  createOrder(@Body() dto: CreateOrderDto) {
-    return this.orderService.createOrder(dto);
-  }
-
-  @Patch(':id/cancel')
-  cancelOrder(@Param('id', ParseIntPipe) id: number) {
-    return this.orderService.cancelOrder(id);
-  }
-
-  @Patch(':id/return')
-  returnOrder(@Param('id', ParseIntPipe) id: number) {
-    return this.orderService.returnOrder(id);
+  createOrder(@Body() dto: CreateOrderDto[], @Req() req: Request) {
+    return this.orderService.createOrder(dto, req);
   }
 }

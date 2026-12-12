@@ -1,16 +1,23 @@
 import { Type } from 'class-transformer';
-import { IsInt, IsNotEmpty, IsString, MaxLength, Min } from 'class-validator';
+import {
+  IsInt,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  MaxLength,
+  Min,
+} from 'class-validator';
 
 export class ConversationDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(5000)
-  message!: string;
+  userMessage!: string;
 
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  chat_id!: number;
+  chatId!: number;
 
   @IsString()
   @IsNotEmpty()

@@ -1,12 +1,18 @@
-import { Injectable } from "@nestjs/common";
+import { BadRequestException, Injectable } from "@nestjs/common";
 import { CreateChatDto } from "./dto/createChat.dto";
 import { InjectRepository } from "@nestjs/typeorm";
 import { ChatMaster } from "./entities/chat_master.entity";
 import { Repository } from "typeorm";
 import { Conversation } from "./entities/conversation.entity";
 import { ConversationDto } from "./dto/createConversation";
+import {
+    aiResponseToFields,
+    buildCreateConversationRecord,
+    CreateConversationRecord,
+} from "./types/conversation.types";
 import { ChatCreationException } from "../exception/chatCreationException";
 import { HttpClient } from "@nestjs/http-client";
+import { throwError } from "rxjs";
 @Injectable()
 export class ChatService {
     constructor(
@@ -16,6 +22,15 @@ export class ChatService {
         private conversationRepository: Repository<Conversation>,
         private readonly httpClient: HttpClient,
     ) {}
+
+    private findConversationsByChatId(chatId: number): Promise<Conversation[]> {
+        return this.conversationRepository
+            .createQueryBuilder('c')
+            .where('c.chat_id = :chatId', { chatId })
+            .orderBy('c.created_at', 'ASC')
+            .getMany();
+    }
+
     async createChat(createChatDto: CreateChatDto) {
         console.log("create chat")
         try {
@@ -39,19 +54,117 @@ export class ChatService {
     }
 
 
-    async createConversation(conversationDto: ConversationDto) {
-        const payload = {
-            query: conversationDto.message,
-            history: [] as unknown[],
+    async createConversation(conversationDto: ConversationDto , req) {
+        //future ill store the chats in redis also to fetch fast
+
+        
+
+        // for now il fetch from db
+        const chatId = conversationDto.chatId;
+        const conversationResponse =
+            await this.findConversationsByChatId(chatId);
+
+        // console.log(conversationResponse , "history")
+
+        const history = conversationResponse.map((conversation)=>{
+            return {
+                message: conversation.message,
+                role:conversation.role,
+                toolsInvoked:conversation.toolsInvoked ?? ""
+            }
+        })
+
+        console.log(history , "processed hostory")
+
+        const chatPayload = {
+            query: conversationDto.userMessage,
+            history: history,
+            user_id: req.user.userId,
         };
-        const url =
-            process.env.CHAT_AI_URL ?? 'http://127.0.0.1:8000/chat/';
-        const response = await this.httpClient.post<unknown>(url, {
-            json: payload,
-        });
-        return response.data;
+
+        let conversationId
+        try {
+            const userMessageResponse = await this.conversationRepository.save(
+                this.conversationRepository.create({
+                  message: conversationDto.userMessage,
+                  role: 'user',
+                  chat_master: { chat_id: conversationDto.chatId },
+                }),
+              );
+
+            //   console.log(userMessageResponse , "user message response")
+              conversationId = userMessageResponse.chatId
+        } catch (error) {
+            new BadRequestException()
+        }
+
+        try {
+            console.log(chatPayload , "chat payload")
+            const url =
+                process.env.CHAT_AI_URL ?? 'http://127.0.0.1:8000/chat/';
+            const response:any = await this.httpClient.post<unknown>(url, {
+                json: chatPayload,
+            });
+
+            // console.log(response.data , "response from pyhton fast api")
+
+            try {
+                const aiMessageResponse = await this.conversationRepository.save(
+                    this.conversationRepository.create({
+                        message: response.data.aiMessage,
+                        role: 'assistant',
+                        chat_master: { chat_id: conversationDto.chatId },
+                        messageLinkedTo:conversationId
+                    }),
+                  );
+                  return response.data;
+                } catch (error) {
+                    new BadRequestException()
+                }
+
+        } catch (error) {
+            console.log(error);
+            throw error;
+        }
     }
 
+
+    async getLatestActiveChat(req){
+        console.log(req.user)
+        try {
+            const latestActiveChat = await this.chatMasterRepository.findOne(
+                {
+                    where:{user:{id:req.user.userId} , chat_status:'active'},
+                    order:{created_at:'DESC'}, 
+                }
+            )
+            console.log(latestActiveChat , "lastest active chat")
+            const lastestChatId:any = latestActiveChat?.chat_id
+            if(!latestActiveChat){
+                console.log(latestActiveChat)
+                throw new BadRequestException()
+            }
+            return {"previousActiveChat" : lastestChatId}
+            // const chats = await this.findConversationsByChatId(lastestChatId)
+            // console.log(chats)
+            // if(chats.length > 0){
+            //     return {"previousChat":true , "conversation":chats}
+            // }else{
+            //     return {"previousChat":false}
+            // }
+        } catch (error) {
+            throw new BadRequestException()
+        }
+
+    }
+
+    async getLastSessionChats(req , chatId){
+        console.log(req.user.userId  , chatId , "Get latest session chat")
+        const chats = await this.findConversationsByChatId(chatId)
+            console.log(chats)
+            
+            return chats
+    }
 
 
 

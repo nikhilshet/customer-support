@@ -36,10 +36,14 @@ def getHealth():
 
 
 @tool
-def getOrders():
-    """This function returns the order details of the user."""
+def getOrders(customer_id: int):
+    """Returns all orders for a customer."""
     try:
-        response = requests.get(f"{baseUrl}/orders", timeout=_TIMEOUT)
+        response = requests.get(
+            f"{baseUrl}/orders",
+            params={"customerId": customer_id},
+            timeout=_TIMEOUT,
+        )
         response.raise_for_status()
         return response.json()
     except Exception:
@@ -47,10 +51,14 @@ def getOrders():
 
 
 @tool
-def getOrderById(order_id: int):
-    """Returns a single order by its id."""
+def getOrderByNumber(customer_id: int, order_number: str):
+    """Returns a single order by its customer-facing order number."""
     try:
-        response = requests.get(f"{baseUrl}/orders/{order_id}", timeout=_TIMEOUT)
+        response = requests.get(
+            f"{baseUrl}/orders/{order_number}",
+            params={"customerId": customer_id},
+            timeout=_TIMEOUT,
+        )
         response.raise_for_status()
         return response.json()
     except Exception:
@@ -222,7 +230,7 @@ def updateTicket(
 TOOLS = [
     getHealth,
     getOrders,
-    getOrderById,
+    getOrderByNumber,
     createOrder,
     cancelOrder,
     returnOrder,

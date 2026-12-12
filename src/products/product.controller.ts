@@ -1,23 +1,27 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Post } from '@nestjs/common';
-import { CreateProductDto } from './dto/create-product.dto';
+import { Body, Controller, Get, Post, Query, UseGuards } from '@nestjs/common';
 import { ProductService } from './product.service';
+import { AuthGuard } from '@nestjs/passport';
+import { JwtAuthGuard } from '../auth/guards/jwt.guard';
+import { CreateProductDto } from './dto/create-product.dto';
 
 @Controller('products')
 export class ProductController {
   constructor(private readonly productService: ProductService) {}
 
-  @Get()
-  getProducts() {
-    return this.productService.getProducts();
+  @Get('')
+  getProductById(@Query('id') id:number){
+    console.log("By ID called " , id)
+    return this.productService.getProducts(id)
   }
 
-  @Get(':id')
-  getProduct(@Param('id', ParseIntPipe) id: number) {
-    return this.productService.getProductById(id);
+  @Post('')
+  addProduct(@Body() product:CreateProductDto){
+    return this.productService.addProduct(product)
   }
 
-  @Post()
-  createProduct(@Body() dto: CreateProductDto) {
-    return this.productService.createProduct(dto);
+  @Post('/bulk')
+  addProductBulk(@Body() productArray:CreateProductDto[]){
+    return this.productService.addProductBulk(productArray)
   }
+
 }

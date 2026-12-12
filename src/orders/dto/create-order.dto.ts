@@ -1,11 +1,7 @@
 import { Type } from 'class-transformer';
-import { IsInt, Min } from 'class-validator';
+import { IsArray, IsInt, IsNumber, Min } from 'class-validator';
 
 export class CreateOrderDto {
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  customerId!: number;
 
   @Type(() => Number)
   @IsInt()
@@ -16,4 +12,9 @@ export class CreateOrderDto {
   @IsInt()
   @Min(1)
   quantity!: number;
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  price!: number;
 }

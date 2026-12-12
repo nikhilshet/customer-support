@@ -25,6 +25,7 @@ import { RefreshToken } from './entities/refreshToken.entity';
     ],
     providers: [AuthService, HashingService, JwtStratergy],
     controllers: [AuthController],
+    exports: [TypeOrmModule, AuthService],
 })
 export class AuthModule implements OnModuleInit {
     private readonly logger = new Logger(AuthModule.name);

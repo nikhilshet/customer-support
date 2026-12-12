@@ -1,12 +1,8 @@
-import {
-  ConflictException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { Product } from './entities/product.entity';
 import { CreateProductDto } from './dto/create-product.dto';
-import { Product } from './product.entity';
 
 @Injectable()
 export class ProductService {
@@ -15,33 +11,55 @@ export class ProductService {
     private readonly productRepository: Repository<Product>,
   ) {}
 
-  getProducts(): Promise<Product[]> {
-    return this.productRepository.find({ order: { id: 'ASC' } });
-  }
-
-  async getProductById(id: number): Promise<Product> {
-    const product = await this.productRepository.findOne({ where: { id } });
-    if (!product) {
-      throw new NotFoundException(`Product ${id} not found`);
+  async getProducts(id?:number){
+    try {
+      let response
+      if(id){
+        response = await this.productRepository.findOne({where:{id:id}})
+      }
+      else{
+        response = await this.productRepository.find({})
+      }
+      return response
+    } catch (error) {
+      
     }
-    return product;
   }
 
-  async createProduct(dto: CreateProductDto): Promise<Product> {
-    const existing = await this.productRepository.findOne({
-      where: { sku: dto.sku },
-    });
-    if (existing) {
-      throw new ConflictException(`Product with sku "${dto.sku}" already exists`);
+
+
+
+  async addProduct(product: CreateProductDto) {
+    try {
+      const productPayload = await this.productRepository.save(
+        this.productRepository.create({
+          name: product.name,
+          description: product.description ?? null,
+          stockQuantity: product.stockQuantity,
+          price: product.price.toFixed(2),
+        }),
+      );
+      return productPayload;
+    } catch (error) {
+      throw error;
     }
-
-    const product = this.productRepository.create({
-      name: dto.name,
-      description: dto.description ?? null,
-      price: dto.price,
-      sku: dto.sku,
-    });
-
-    return this.productRepository.save(product);
   }
+
+  async addProductBulk(productArray: CreateProductDto[]){
+    try {
+      productArray.forEach(async (product)=>{
+        const productPayload = await this.productRepository.save(
+          this.productRepository.create({
+            name: product.name,
+            description: product.description ?? null,
+            stockQuantity: product.stockQuantity,
+            price: product.price.toFixed(2),
+          }),
+        );
+      })
+    } catch (error) {
+      
+    }
+  }
+
 }

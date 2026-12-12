@@ -27,4 +27,9 @@ export class CreateProductDto {
   @IsNotEmpty()
   @MaxLength(50)
   sku!: string;
+
+  @IsNumber()
+  @IsNotEmpty()
+  @Min(1)
+  stockQuantity!: number;
 }

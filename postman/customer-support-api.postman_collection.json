@@ -17,8 +17,18 @@
       "type": "string"
     },
     {
+      "key": "userId",
+      "value": "1",
+      "type": "string"
+    },
+    {
       "key": "orderId",
       "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "orderNumber",
+      "value": "ORD17340123456780.123456789",
       "type": "string"
     },
     {
@@ -102,21 +112,29 @@
     },
     {
       "name": "Orders",
+      "description": "`GET /orders/user/:userId` returns order headers only. `GET /orders/number/:orderNumber?userId=` includes line items and products. `POST /orders` needs **Auth → Login** (JWT cookie).",
       "item": [
         {
-          "name": "List orders",
+          "name": "List orders by user",
           "request": {
             "method": "GET",
             "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": "{{baseUrl}}/orders"
+            "url": "{{baseUrl}}/orders/user/{{userId}}",
+            "description": "All orders for the user (no line items or products)."
           }
         },
         {
-          "name": "Get order by id",
+          "name": "Get order by order number",
           "request": {
             "method": "GET",
             "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": "{{baseUrl}}/orders/{{orderId}}"
+            "url": {
+              "raw": "{{baseUrl}}/orders/number/{{orderNumber}}?userId={{userId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders", "number", "{{orderNumber}}"],
+              "query": [{ "key": "userId", "value": "{{userId}}" }]
+            },
+            "description": "Single order with `orderItems` and nested `product`. Set `orderNumber` from create response."
           }
         },
         {
@@ -126,38 +144,25 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"customerId\": {{customerId}},\n  \"productId\": {{productId}},\n  \"quantity\": 2\n}"
+              "raw": "[\n  {\n    \"productId\": {{productId}},\n    \"quantity\": 2,\n    \"price\": 9999\n  },\n  {\n    \"productId\": 2,\n    \"quantity\": 1,\n    \"price\": 2499\n  }\n]"
             },
-            "url": "{{baseUrl}}/orders"
-          }
-        },
-        {
-          "name": "Cancel order",
-          "request": {
-            "method": "PATCH",
-            "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": "{{baseUrl}}/orders/{{orderId}}/cancel"
-          }
-        },
-        {
-          "name": "Return order",
-          "request": {
-            "method": "PATCH",
-            "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": "{{baseUrl}}/orders/{{orderId}}/return"
+            "url": "{{baseUrl}}/orders",
+            "description": "Body is an array of `CreateOrderDto`: `productId`, `quantity`, and `price` (integers ≥ 1). `price` values are summed for `totalAmount`. User id is taken from the auth cookie, not the body."
           }
         }
       ]
     },
     {
       "name": "Products",
+      "description": "GET uses optional query `id` for a single product; omit `id` to list all. POST creates a product (`CreateProductDto`).",
       "item": [
         {
           "name": "List products",
           "request": {
             "method": "GET",
             "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": "{{baseUrl}}/products"
+            "url": "{{baseUrl}}/products",
+            "description": "Returns all products when `id` is omitted."
           }
         },
         {
@@ -165,7 +170,13 @@
           "request": {
             "method": "GET",
             "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": "{{baseUrl}}/products/{{productId}}"
+            "url": {
+              "raw": "{{baseUrl}}/products?id={{productId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["products"],
+              "query": [{ "key": "id", "value": "{{productId}}" }]
+            },
+            "description": "Same route as list; passes numeric `id` query param."
           }
         },
         {
@@ -175,9 +186,10 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Demo Widget\",\n  \"description\": \"Sample product\",\n  \"price\": 49.99,\n  \"sku\": \"SKU-DEMO-9999\"\n}"
+              "raw": "{\n  \"name\": \"Demo Widget\",\n  \"description\": \"Sample product\",\n  \"price\": 49.99,\n  \"sku\": \"SKU-DEMO-9999\",\n  \"stockQuantity\": 10\n}"
             },
-            "url": "{{baseUrl}}/products"
+            "url": "{{baseUrl}}/products",
+            "description": "Required: `name`, `price` (≥ 0), `sku`, `stockQuantity` (integer ≥ 1). Optional: `description`."
           }
         }
       ]
@@ -272,10 +284,10 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"message\": \"Hi, I need help with my order.\",\n  \"chat_id\": {{chatId}},\n  \"role\": \"user\"\n}"
+              "raw": "{\n  \"userMessage\": \"Hi, I need help with my order.\",\n  \"chatId\": {{chatId}},\n  \"role\": \"user\"\n}"
             },
             "url": "{{baseUrl}}/chat/message",
-            "description": "Posts a conversation message for an existing chat (`chat_id` from Create chat response)."
+            "description": "Posts a conversation message for an existing chat (`chatId` from Create chat response)."
           }
         }
       ]

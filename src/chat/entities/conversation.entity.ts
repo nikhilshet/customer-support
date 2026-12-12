@@ -1,5 +1,6 @@
 import {
   Column,
+  CreateDateColumn,
   Entity,
   JoinColumn,
   ManyToOne,
@@ -10,14 +11,26 @@ import { ChatMaster } from './chat_master.entity';
 
 @Entity({ name: 'conversation' })
 export class Conversation {
-  @PrimaryGeneratedColumn()
-  conversation_id!: number;
+  @PrimaryGeneratedColumn({ name: 'conversation_id' })
+  conversationId!: number;
 
-  @Column()
+  @Column({ name: 'message' })
   message!: string;
 
-  @Column()
-  created_at!: Date;
+  // @Column({ name: 'ai_message', nullable:true})
+  // aiMessage!: string;
+
+  @Column({ name: 'tools_invoked', nullable: true })
+  toolsInvoked?: string;
+
+  @Column({ name: 'message_linked_to', type: 'integer', nullable: true })
+  messageLinkedTo?: number | null;
+
+  @CreateDateColumn({ name: 'created_at' })
+  createdAt!: Date;
+
+  @Column({ name: 'chat_summary', nullable: true })
+  chatSummary?: string;
 
   @Column()
   role!: string;
@@ -29,5 +42,5 @@ export class Conversation {
   chat_master!: ChatMaster;
 
   @RelationId((conversation: Conversation) => conversation.chat_master)
-  chat_id!: number;
+  chatId!: number;
 }

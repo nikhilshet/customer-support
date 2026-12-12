@@ -1,7 +1,10 @@
-import { Body, Controller, Get, Post } from "@nestjs/common";
+import { Body, Controller, Get, Param, ParseIntPipe, Post, Req, UseGuards } from "@nestjs/common";
 import { ChatService } from "./chat.service";
 import { CreateChatDto } from "./dto/createChat.dto";
 import { ConversationDto} from "./dto/createConversation";
+import { Request } from "express";
+import { AuthGuard } from "@nestjs/passport";
+import { JwtAuthGuard } from "../auth/guards/jwt.guard";
 @Controller('chat')
 export class ChatController {
     constructor(private readonly chatService: ChatService) {}
@@ -16,9 +19,24 @@ export class ChatController {
         return this.chatService.createChat(createChatDto);
     }
 
+    @UseGuards(JwtAuthGuard)
     @Post('/message')
-    createConversation(@Body() conversationDto: ConversationDto) {
-        return this.chatService.createConversation(conversationDto);
+    createConversation(@Body() conversationDto: ConversationDto , @Req() req: Request) {
+        return this.chatService.createConversation(conversationDto , req);
+    }
+
+    @UseGuards(JwtAuthGuard)
+    @Post('/previous-active-chat')
+    getLatestActivechat(@Req() req: Request){
+        return this.chatService.getLatestActiveChat(req)
+    }
+    @UseGuards(JwtAuthGuard)
+    @Get('/last-session-chat/:chatId')
+    getLastSessionChats(
+        @Req() req: Request,
+        @Param('chatId', ParseIntPipe) chatId: number,
+    ) {
+        return this.chatService.getLastSessionChats(req, chatId);
     }
 
 }

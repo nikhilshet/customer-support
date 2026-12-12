@@ -1,5 +1,6 @@
-import { Column, Entity, ManyToOne, OneToMany, PrimaryGeneratedColumn } from "typeorm";
+import { Column, Entity, OneToMany, PrimaryGeneratedColumn } from "typeorm";
 import { ChatMaster } from "../../chat/entities/chat_master.entity";
+import { Order } from "../../orders/entities/order.entity";
 
 @Entity('users')
 export class User {
@@ -20,4 +21,7 @@ export class User {
 
     @OneToMany(() => ChatMaster , (chatMaster) => chatMaster.user)
     chat!: ChatMaster[];
+
+    @OneToMany(() => Order, (order) => order.user)
+    orders!: Order[];
 }

@@ -13,6 +13,9 @@ import {
 import { ChatCreationException } from "../exception/chatCreationException";
 import { HttpClient } from "@nestjs/http-client";
 import { throwError } from "rxjs";
+import { AuthService } from "../auth/auth.service";
+import { ConfigService } from "@nestjs/config";
+import { JwtService } from "@nestjs/jwt";
 @Injectable()
 export class ChatService {
     constructor(
@@ -21,7 +24,18 @@ export class ChatService {
         @InjectRepository(Conversation)
         private conversationRepository: Repository<Conversation>,
         private readonly httpClient: HttpClient,
+        private jwtService: JwtService,
+        private configService: ConfigService
     ) {}
+
+    async generateServiceToken(payload: {sub:number} , service:string){
+        if(service == 'python'){
+            return await this.jwtService.signAsync(payload , {
+                secret: this.configService.get('PYTHON_JWT_SECRET'),
+                expiresIn: Number(this.configService.get('PYTHON_JWT_EXPIRES_IN'))
+            })
+        }
+    }
 
     private findConversationsByChatId(chatId: number): Promise<Conversation[]> {
         return this.conversationRepository
@@ -56,14 +70,12 @@ export class ChatService {
 
     async createConversation(conversationDto: ConversationDto , req) {
         //future ill store the chats in redis also to fetch fast
-
-        
-
         // for now il fetch from db
         const chatId = conversationDto.chatId;
         const conversationResponse =
             await this.findConversationsByChatId(chatId);
 
+        const agentToken = await this.generateServiceToken({sub:req.user.userId} , "python")
         // console.log(conversationResponse , "history")
 
         const history = conversationResponse.map((conversation)=>{
@@ -104,9 +116,10 @@ export class ChatService {
                 process.env.CHAT_AI_URL ?? 'http://127.0.0.1:8000/chat/';
             const response:any = await this.httpClient.post<unknown>(url, {
                 json: chatPayload,
+                headers:{'x-agent-token': agentToken, 'x-service-key':this.configService.get('PYTHON_SERVICE_KEY')}
             });
 
-            // console.log(response.data , "response from pyhton fast api")
+            console.log(response.data , "response from pyhton fast api")
 
             try {
                 const aiMessageResponse = await this.conversationRepository.save(
@@ -114,7 +127,8 @@ export class ChatService {
                         message: response.data.aiMessage,
                         role: 'assistant',
                         chat_master: { chat_id: conversationDto.chatId },
-                        messageLinkedTo:conversationId
+                        messageLinkedTo:conversationId,
+                        toolsInvoked : response.data.toolsInvoked.join(',')
                     }),
                   );
                   return response.data;

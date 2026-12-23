@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Post, Req, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Param, ParseIntPipe, Post, Req, UseGuards, UseInterceptors } from "@nestjs/common";
 import { ChatService } from "./chat.service";
 import { CreateChatDto } from "./dto/createChat.dto";
 import { ConversationDto} from "./dto/createConversation";
@@ -20,6 +20,7 @@ export class ChatController {
     }
 
     @UseGuards(JwtAuthGuard)
+    // @UseInterceptors(AgentTokenInterceptor)
     @Post('/message')
     createConversation(@Body() conversationDto: ConversationDto , @Req() req: Request) {
         return this.chatService.createConversation(conversationDto , req);

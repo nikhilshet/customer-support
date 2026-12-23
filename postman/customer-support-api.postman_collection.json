@@ -194,64 +194,118 @@
         }
       ]
     },
+
     {
-      "name": "Tickets",
+      "name": "Ticketing",
       "item": [
         {
-          "name": "List tickets",
-          "request": {
-            "method": "GET",
-            "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": "{{baseUrl}}/tickets"
-          }
-        },
-        {
-          "name": "List tickets by customer",
-          "request": {
-            "method": "GET",
-            "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": {
-              "raw": "{{baseUrl}}/tickets?customerId={{customerId}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["tickets"],
-              "query": [{ "key": "customerId", "value": "{{customerId}}" }]
-            }
-          }
-        },
-        {
-          "name": "Get ticket by id",
-          "request": {
-            "method": "GET",
-            "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": "{{baseUrl}}/tickets/{{ticketId}}"
-          }
-        },
-        {
-          "name": "Create ticket",
+          "name": "Create Ticket",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"customerId\": {{customerId}},\n  \"orderId\": {{orderId}},\n  \"subject\": \"Need help with order\",\n  \"description\": \"Package arrived damaged.\",\n  \"priority\": \"high\"\n}"
+              "raw": "{\n  \"title\": \"Order not delivered\",\n  \"description\": \"My order has not been delivered yet.\",\n  \"priority\": 2,\n  \"orderItemId\": 1\n}"
             },
-            "url": "{{baseUrl}}/tickets"
+            "url": "{{baseUrl}}/ticket",
+            "description": "Creates a new support ticket for the authenticated user. The user ID should be obtained from the JWT."
           }
         },
         {
-          "name": "Update ticket",
+          "name": "Get All Tickets",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/ticket",
+            "description": "Retrieves all tickets. Intended primarily for the admin/agent dashboard."
+          }
+        },
+        {
+          "name": "Get Ticket By ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/ticket/1",
+            "description": "Retrieves ticket details, including customer, order item, and ticket history."
+          }
+        },
+        {
+          "name": "Update Ticket",
           "request": {
             "method": "PATCH",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"status\": \"in_progress\",\n  \"priority\": \"medium\"\n}"
+              "raw": "{\n  \"status\": \"IN_PROGRESS\",\n  \"priority\": 1\n}"
             },
-            "url": "{{baseUrl}}/tickets/{{ticketId}}"
+            "url": "{{baseUrl}}/ticket/1",
+            "description": "Updates ticket details. Restrict editable fields based on the authenticated user's role."
+          }
+        },
+        {
+          "name": "Delete Ticket",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/ticket/1",
+            "description": "Deletes a ticket by ID. Intended for authorized administrators."
+          }
+        },
+        {
+          "name": "Add Ticket Message",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Could you please provide an update?\"\n}"
+            },
+            "url": "{{baseUrl}}/ticket/1/history",
+            "description": "Adds a customer message to the ticket history. Role should be derived from the authenticated user, not accepted from the request body."
+          }
+        },
+        {
+          "name": "Get Ticket History",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/ticket/1/history",
+            "description": "Retrieves all messages and events associated with a ticket."
           }
         }
       ]
     },
+    
     {
       "name": "Chat",
       "item": [

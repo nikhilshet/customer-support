@@ -7,6 +7,9 @@ import { OrderItem } from './entities/order-item.entity';
 import { OrderStatusHistory } from './entities/order-status-history.entity';
 import { User } from '../users/entities/user.entity';
 import { Product } from '../products/entities/product.entity';
+import { OrderReturn } from './entities/order-return.entity';
+import { ShippingHistory } from '../shipping/entites/shiping-history.entity';
+import { Shipping } from '../shipping/entites/shipping.entity';
 
 @Module({
   imports: [
@@ -16,6 +19,9 @@ import { Product } from '../products/entities/product.entity';
       OrderStatusHistory,
       User,
       Product,
+      OrderReturn,
+      ShippingHistory,
+      Shipping
     ]),
   ],
   controllers: [OrderController],

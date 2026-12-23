@@ -114,7 +114,8 @@ export class AuthService {
             };
             try {
                 return await this.userRepository.save(body);
-            } catch {
+            } catch(error) {
+                console.log(error)
                 throw new BadRequestException('Error saving in DB');
             }
         } catch (error) {

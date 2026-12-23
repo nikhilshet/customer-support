@@ -8,6 +8,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtStratergy } from './stratergies/jwt.stratergy';
 import { RefreshToken } from './entities/refreshToken.entity';
+import { AgentStratergy } from './stratergies/agent.stragergy';
 
 @Module({
     imports: [
@@ -23,7 +24,7 @@ import { RefreshToken } from './entities/refreshToken.entity';
             }),
         }),
     ],
-    providers: [AuthService, HashingService, JwtStratergy],
+    providers: [AuthService, HashingService, JwtStratergy , AgentStratergy],
     controllers: [AuthController],
     exports: [TypeOrmModule, AuthService],
 })

@@ -23,7 +23,9 @@ export class ResponseInterceptor implements NestInterceptor {
         const action = context.getHandler().name;
 
         this.logger.log(`Request entered — ${method} ${url} → ${handler}.${action}`);
-
+        // console.log('x-service-key present:', !!request.headers['x-service-key']);
+        // console.log('authorization present:', !!request.headers['authorization']);
+        // console.log('x-agent-token present:', !!request.headers['x-agent-token']);
         const started = Date.now();
 
         return next.handle().pipe(
